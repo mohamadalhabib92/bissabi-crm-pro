@@ -49,6 +49,9 @@ export type Account = {
   demo?: boolean;
   /** Clé externe stable (import Bissabi) : garantit l’idempotence, jamais modifiée par l’utilisateur. */
   ext?: string;
+  /** Fusion manuelle : la fiche reste stockée, elle sort des listes actives. */
+  archivedAt?: string;
+  mergedInto?: string;
 };
 
 export type Line = { id: string; description: string; qty: number; unitPrice: number };
@@ -98,6 +101,8 @@ export type Attachment = { name: string; uri: string; mime?: string; persisted: 
 export type Expense = {
   id: string; date: string; category: string; supplier: string; description: string; amountTTC: number; vatAmount: number;
   attachment?: Attachment; demo?: boolean; ext?: string; source?: string;
+  /** Rattache une dépense à un compte sans effacer le nom du fournisseur. */
+  accountId?: string;
 };
 
 export type Product = {

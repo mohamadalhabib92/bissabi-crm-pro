@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { useData } from '@/lib/data';
+import { isArchivedAccount } from '@/lib/erp/partner';
 import { Chip, Field, Row } from '@/ui/kit';
 import { theme as t } from '@/ui/theme';
 
@@ -8,7 +9,7 @@ export function AccountPicker({ value, onChange }: { value: string; onChange: (i
   const { accounts } = useData();
   const [q, setQ] = useState('');
   const sel = accounts.find((a) => a.id === value);
-  const list = accounts.filter((a) => !q || a.nom.toLowerCase().includes(q.toLowerCase())).slice(0, 12);
+  const list = accounts.filter((a) => !isArchivedAccount(a)).filter((a) => !q || a.nom.toLowerCase().includes(q.toLowerCase())).slice(0, 12);
   return (
     <>
       <Text style={{ color: t.text, fontWeight: '600', marginBottom: 6 }}>Client {sel ? `· ${sel.nom}` : ''}</Text>

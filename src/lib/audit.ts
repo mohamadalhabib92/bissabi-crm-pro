@@ -1,7 +1,7 @@
 import { uid } from './uid';
 
 /** Journal append-only : création, émission, envoi, paiement, annulation, sauvegarde. */
-export const AUDIT_ACTIONS = ['create', 'issue', 'send', 'pay', 'cancel', 'credit_note', 'backup', 'restore', 'migration', 'rollback', 'import'] as const;
+export const AUDIT_ACTIONS = ['create', 'issue', 'send', 'pay', 'cancel', 'credit_note', 'backup', 'restore', 'migration', 'rollback', 'import', 'merge'] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export type AuditEntity = 'invoice' | 'creditNote' | 'offer' | 'account' | 'expense' | 'store';
 
@@ -42,4 +42,5 @@ export const AUDIT_LABEL: Record<AuditAction, string> = {
   migration: 'Migration',
   rollback: 'Retour arrière',
   import: 'Import',
+  merge: 'Fusion',
 };

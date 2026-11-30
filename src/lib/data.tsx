@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { appendAudit } from './audit';
+import { noteLocalChange, recordActivity, recordProposal, getJournal } from './erp/journal';
+import { approveMerge, rejectMerge, rollbackMerge } from './erp/merge';
 import { decryptBackup, encryptBackup, fullCsv, plainExport } from './backup';
 import { addDays, todayISO } from './format';
 import { canConvertOffer, draftInvoiceFromOffer } from './offers';
@@ -65,6 +67,10 @@ type Ctx = {
   resetBusiness: () => boolean;
   /** Import additif d’une sauvegarde Vibecode (JSON). Atomique : tout ou rien, avec sauvegarde « pre-import ». */
   importVibecode: (data: VibecodeExport) => { ok: true; report: VibecodeReport } | { ok: false; error: string };
+  /** Fusion manuelle de deux comptes. Les pièces liées suivent la fiche conservée. */
+  approvePartnerMerge: (winnerId: string, loserId: string, match?: { matchOn: 'email' | 'phone'; matchValue: string }) => { ok: true } | { ok: false; error: string };
+  rejectPartnerMerge: (winnerId: string, loserId: string, match?: { matchOn: 'email' | 'phone'; matchValue: string }) => { ok: true } | { ok: false; error: string };
+  rollbackPartnerMerge: (proposalId: string) => { ok: true } | { ok: false; error: string };
 };
 
 const EMPTY: Store = {
@@ -134,6 +140,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     ref.current = next;
     setStore(next);
     flush(next);
+    noteLocalChange(current, next);
     return next;
   }, [flush]);
 
@@ -305,6 +312,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     ref.current = next;
     setStore(next);
     flush(next);
+    noteLocalChange(current, next);
     return { ok: true as const };
   }, [flush]);
 
@@ -323,11 +331,65 @@ export function DataProvider({ children }: { children: ReactNode }) {
     ref.current = res.store;
     setStore(res.store);
     flush(res.store);
+    noteLocalChange(current, res.store);
     return { ok: true as const };
   }, [flush]);
 
   const resetBusiness = useCallback(() => {
     return mutate((s) => applyReset(s, new Date().toISOString())) != null;
+  }, [mutate]);
+
+  const approvePartnerMerge = useCallback((winnerId: string, loserId: string, match?: { matchOn: 'email' | 'phone'; matchValue: string }) => {
+    let result: { ok: true } | { ok: false; error: string } = { ok: false, error: 'Rien n’a été écrit.' };
+    const box: { pending: { proposal: Parameters<typeof recordProposal>[0]; activity: Parameters<typeof recordActivity>[0] } | null } = { pending: null };
+    const wrote = mutate((s) => {
+      const res = approveMerge(s, { winnerId, loserId, now: new Date().toISOString(), id: uid('mrg_'), matchOn: match?.matchOn, matchValue: match?.matchValue });
+      if (!res.ok) {
+        result = res;
+        return s;
+      }
+      box.pending = { proposal: res.proposal, activity: res.activity };
+      result = { ok: true };
+      return res.store;
+    });
+    if (wrote && box.pending) {
+      recordProposal(box.pending.proposal);
+      recordActivity(box.pending.activity);
+    }
+    return wrote ? result : { ok: false as const, error: 'Rien n’a été écrit.' };
+  }, [mutate]);
+
+  const rejectPartnerMerge = useCallback((winnerId: string, loserId: string, match?: { matchOn: 'email' | 'phone'; matchValue: string }) => {
+    if (!canMutateStore(storageHydrated(), isPreserveOnly())) return { ok: false as const, error: 'Rien n’a été écrit.' };
+    const current = ref.current;
+    if (!current) return { ok: false as const, error: 'Données pas encore ouvertes.' };
+    const res = rejectMerge(current, { winnerId, loserId, now: new Date().toISOString(), id: uid('mrg_'), matchOn: match?.matchOn, matchValue: match?.matchValue });
+    if (!res.ok) return res;
+    recordProposal(res.proposal);
+    recordActivity(res.activity);
+    return { ok: true as const };
+  }, []);
+
+  const rollbackPartnerMerge = useCallback((proposalId: string) => {
+    const proposal = getJournal().proposals.find((row) => row.id === proposalId);
+    if (!proposal) return { ok: false as const, error: 'Proposition introuvable sur cet appareil.' };
+    let result: { ok: true } | { ok: false; error: string } = { ok: false, error: 'Rien n’a été écrit.' };
+    const box: { pending: { proposal: Parameters<typeof recordProposal>[0]; activity: Parameters<typeof recordActivity>[0] } | null } = { pending: null };
+    const wrote = mutate((s) => {
+      const res = rollbackMerge(s, proposal, new Date().toISOString());
+      if (!res.ok) {
+        result = res;
+        return s;
+      }
+      box.pending = { proposal: res.proposal, activity: res.activity };
+      result = { ok: true };
+      return res.store;
+    });
+    if (wrote && box.pending) {
+      recordProposal(box.pending.proposal);
+      recordActivity(box.pending.activity);
+    }
+    return wrote ? result : { ok: false as const, error: 'Rien n’a été écrit.' };
   }, [mutate]);
 
   const importVibecode = useCallback((data: VibecodeExport) => {
@@ -379,6 +441,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         rollbackMigration: rollback,
         resetBusiness,
         importVibecode,
+        approvePartnerMerge,
+        rejectPartnerMerge,
+        rollbackPartnerMerge,
       }
     : {
         ready: false, loadError, writeError, dismissWriteError: () => setWriteError(null), retry,
@@ -386,6 +451,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         company: { ...DEFAULT_COMPANY }, setCompany, products: [], setProducts, creditNotes: [], audit: [], backups: [],
         nextNumber, convertOfferToInvoice, saveInvoice, deleteDraftInvoice, cancelInvoiceWithCredit, removeDemo,
         hasDemo: false, exportPlain, exportCsv, exportEncrypted, restorePlain, restoreEncrypted, rollbackMigration: rollback, resetBusiness, importVibecode,
+        approvePartnerMerge, rejectPartnerMerge, rollbackPartnerMerge,
       };
 
   return <C.Provider value={value}>{children}</C.Provider>;
