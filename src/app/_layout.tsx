@@ -65,6 +65,8 @@ function Root() {
               <Stack.Screen name="import" options={{ title: 'Import CSV — comptes' }} />
               <Stack.Screen name="import-vibecode" options={{ title: 'Import Vibecode (JSON)' }} />
               <Stack.Screen name="settings" options={{ title: 'Réglages société' }} />
+              <Stack.Screen name="partners/index" options={{ title: 'Partenaires' }} />
+              <Stack.Screen name="partners/merge" options={{ title: 'Revue des doublons' }} />
               <Stack.Screen name="config" options={{ title: 'Configuration' }} />
             </Stack>
           </View>

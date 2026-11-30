@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useData } from '@/lib/data';
 import { dateCH } from '@/lib/format';
+import { isArchivedAccount } from '@/lib/erp/partner';
 import { DELIVERY_CANTON, STAGES, stageIndex, type Stage } from '@/lib/model';
 import { Badge, Card, IconButton, Muted, Row, styles, VerreFrame } from '@/ui/kit';
 import { theme as t } from '@/ui/theme';
@@ -17,7 +18,7 @@ export default function Pipeline() {
       <Muted style={{ paddingHorizontal: 20, paddingTop: 12 }}>Faites défiler horizontalement · flèches pour changer d’étape.</Muted>
       <ScrollView horizontal contentContainerStyle={{ padding: 16, gap: 12 }}>
         {STAGES.map((s, si) => {
-          const col = accounts.filter((a) => a.etape === s.key);
+          const col = accounts.filter((a) => a.etape === s.key && !isArchivedAccount(a));
           return (
             <View key={s.key} style={{ width: 260 }}>
               <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>

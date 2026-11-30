@@ -5,9 +5,11 @@ import { useData } from '@/lib/data';
 import { downloadText } from '@/lib/download';
 import { chf, dateCH, todayISO } from '@/lib/format';
 import { isPlaceholderIban } from '@/lib/iban';
+import { isArchivedAccount } from '@/lib/erp/partner';
 import { isDemo, isOpenStatus, stageLabel, totals } from '@/lib/model';
 import { inPeriod, PERIODS, type Period } from '@/lib/period';
 import { vatCSV } from '@/lib/vatExport';
+import { SyncStatus } from '@/components/SyncStatus';
 import { Badge, Button, Card, DemoBanner, Divider, Eyebrow, H1, H2, ListItem, Muted, Notice, Row, Screen, Segmented, Spacer, Stat } from '@/ui/kit';
 import { theme as t } from '@/ui/theme';
 
@@ -35,7 +37,7 @@ export default function Dashboard() {
     const overdue = issued.filter((i) => isOpenStatus(i.status) && i.dueDate < todayISO());
     return { ca, cash, open, expTTC, margin: ca - expHT, vat: [...vat.entries()].sort((a, b) => b[0] - a[0]), overdue, count: inP.length, noVat: inP.filter((i) => !i.vat.apply).length };
   }, [realInvoices, realExpenses, p]);
-  const actions = accounts.filter((a) => !isDemo(a) && a.prochaine_action && a.prochaine_action_date).sort((a, b) => a.prochaine_action_date.localeCompare(b.prochaine_action_date)).slice(0, 5);
+  const actions = accounts.filter((a) => !isDemo(a) && !isArchivedAccount(a) && a.prochaine_action && a.prochaine_action_date).sort((a, b) => a.prochaine_action_date.localeCompare(b.prochaine_action_date)).slice(0, 5);
 
   return (
     <Screen>
@@ -48,6 +50,10 @@ export default function Dashboard() {
       ) : null}
       <Eyebrow>{company.name}</Eyebrow>
       <H1>Tableau de bord</H1>
+      <SyncStatus />
+      <Spacer h={8} />
+      <Button small variant="secondary" title="Partenaires et doublons" onPress={() => router.push('/partners')} />
+      <Spacer />
       {isPlaceholderIban(company.iban) ? (
         <Notice tone="warning" title="IBAN non configuré" text="Les QR-factures sont générées en SPÉCIMEN (YOUR_SWISS_IBAN). Renseignez l’IBAN dans Réglages société." icon="qr-code-outline" />
       ) : null}

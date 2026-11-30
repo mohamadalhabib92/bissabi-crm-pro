@@ -6,6 +6,7 @@ import { accountsToCSV } from '@/lib/accountsCsv';
 import { useData } from '@/lib/data';
 import { downloadText } from '@/lib/download';
 import { todayISO } from '@/lib/format';
+import { isArchivedAccount } from '@/lib/erp/partner';
 import { ACCOUNT_TYPES, DELIVERY_CANTON, STAGES, stageLabel, type Stage } from '@/lib/model';
 import { bindSearchFocus } from '@/lib/searchFocus';
 import { useShell } from '@/lib/useShell';
@@ -22,20 +23,23 @@ export default function Accounts() {
   const [canton, setCanton] = useState<'all' | 'VD' | 'other'>('all');
   const [type, setType] = useState<string>('all');
   const [stage, setStage] = useState<Stage | 'all'>('all');
+  const [archived, setArchived] = useState(false);
   const list = useMemo(
     () =>
       accounts
+        .filter((a) => archived || !isArchivedAccount(a))
         .filter((a) => !q || `${a.nom} ${a.ville} ${a.contact_nom}`.toLowerCase().includes(q.toLowerCase()))
         .filter((a) => canton === 'all' || (canton === 'VD' ? a.canton === DELIVERY_CANTON : a.canton !== DELIVERY_CANTON))
         .filter((a) => type === 'all' || (type === 'HORECA' ? a.type === 'HORECA' : a.type !== 'HORECA'))
         .filter((a) => stage === 'all' || a.etape === stage)
         .sort((a, b) => a.nom.localeCompare(b.nom)),
-    [accounts, q, canton, type, stage],
+    [accounts, q, canton, type, stage, archived],
   );
   return (
     <Screen spread>
       <Row wrap>
         <Button small icon="add" title="Nouveau compte" onPress={() => router.push({ pathname: '/account/[id]', params: { id: 'new' } })} />
+        <Button small variant="secondary" icon="people-outline" title="Partenaires" onPress={() => router.push('/partners')} />
         <Button small variant="secondary" icon="cloud-upload-outline" title="Importer CSV" onPress={() => router.push('/import')} />
         <Button small variant="ghost" icon="download-outline" title="Exporter" onPress={() => downloadText(`comptes-${todayISO()}.csv`, accountsToCSV(list))} />
       </Row>
@@ -52,6 +56,10 @@ export default function Accounts() {
         <Chip label="Tous" active={type === 'all'} onPress={() => setType('all')} />
         <Chip label="HORECA" active={type === 'HORECA'} onPress={() => setType('HORECA')} />
         <Chip label="Autres" active={type === 'other'} onPress={() => setType('other')} />
+      </Row>
+      <Muted>Archives</Muted>
+      <Row wrap style={{ marginVertical: 6 }}>
+        <Chip label={archived ? 'Archivés affichés' : 'Archivés masqués'} active={archived} onPress={() => setArchived((v) => !v)} />
       </Row>
       <Muted>Étape</Muted>
       <Row wrap style={{ marginVertical: 6 }}>

@@ -9,9 +9,10 @@ import { Ionicons, type IconName } from '@/ui/kit';
 import { alpha, theme as t } from '@/ui/theme';
 import { useState } from 'react';
 
-const LINKS: { href: Href; icon: IconName; key: 'dashboard' | 'accounts' | 'pipeline' | 'sales' | 'expenses' | 'telephony'; active: (path: string) => boolean }[] = [
+const LINKS: { href: Href; icon: IconName; key: 'dashboard' | 'accounts' | 'partners' | 'pipeline' | 'sales' | 'expenses' | 'telephony'; active: (path: string) => boolean }[] = [
   { href: '/', icon: 'stats-chart-outline', key: 'dashboard', active: (path) => path === '/' || path === '/index' },
   { href: '/accounts', icon: 'business-outline', key: 'accounts', active: (path) => path === '/accounts' || path.startsWith('/account/') },
+  { href: '/partners', icon: 'people-outline', key: 'partners', active: (path) => path.startsWith('/partners') },
   { href: '/pipeline', icon: 'git-network-outline', key: 'pipeline', active: (path) => path.startsWith('/pipeline') },
   { href: '/sales', icon: 'document-text-outline', key: 'sales', active: (path) => path === '/sales' || path.startsWith('/offer/') || path.startsWith('/invoice/') || path.startsWith('/credit/') },
   { href: '/expenses', icon: 'receipt-outline', key: 'expenses', active: (path) => path === '/expenses' || path.startsWith('/expense/') },
