@@ -37,7 +37,17 @@ npx expo start          # « w » pour le web, ou QR code avec Expo Go
 npx tsc --noEmit
 npm run build:web       # expo export -p web + service worker, 404.html, .nojekyll → dist/
 ```
-Servie sous `/bissabi-crm-pro` (`experiments.baseUrl`). `.github/workflows/pages.yml` publie `dist/` sur GitHub Pages à chaque push sur `main` (Settings → Pages → Source : GitHub Actions).
+Servie sous `/bissabi-crm-pro` (`experiments.baseUrl`). `.github/workflows/pages.yml` publie `dist/` sur GitHub Pages à chaque push sur `main` (Settings → Pages → Source : GitHub Actions). Ce workflow ne part pas de `release/next`.
+
+## PWA et Dock macOS
+
+Le manifeste (`public/manifest.json`), les icônes 192 / 512 / 1024, l’icône Apple Touch et `apple-mobile-web-app-capable` rendent le site installable. Sur Mac (Intel ou Apple Silicon), Safari (Sonoma ou plus récent) propose **Fichier → Ajouter au Dock** : une seule origine web, indépendante du processeur. Chrome et Edge proposent « Installer l’application ». Le service worker (`scripts/pwa-postbuild.mjs`) ne met en cache que la coquille statique. Il ne lit ni n’écrit `localStorage`, ni les factures, ni les clés `@bissabi-crm-pro/`.
+
+## Bureau macOS universel
+
+`desktop/` est une enveloppe Electron (pas Tauri) autour du même `dist/`. Une application universelle contient les tranches `x86_64` (Intel) et `arm64` (Apple Silicon). Elle sert l’export sous `bissabi://crm/bissabi-crm-pro/` pour que le `baseUrl` reste `/bissabi-crm-pro` sans changer le stockage iOS. Le CRM du navigateur et celui du bureau sont deux origines : l’un n’efface pas l’autre.
+
+La construction du `.dmg` est manuelle : `.github/workflows/build-macos-universal.yml` (`workflow_dispatch` seulement, `macos-latest`). Elle ne déploie pas GitHub Pages. Sans certificat Developer ID dans les secrets, l’artefact est non signé et non notarisé. Aucun certificat n’est inventé dans le dépôt. Détails : `desktop/README.md`. Electron 45 exige macOS 13 (Ventura) ou plus récent.
 
 ## Configuration (optionnelle)
 Copier `.env.example` vers `.env`. Seule `EXPO_PUBLIC_BACKEND_URL` est lue par l'app ; `BETTER_AUTH_SECRET`, `DATABASE_URL`, `WIX_SITE_ID`, `WIX_SITE_URL` restent **côté serveur**. Toutes les valeurs sont des `YOUR_*` à remplacer.
