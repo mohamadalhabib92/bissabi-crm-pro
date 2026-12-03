@@ -42,6 +42,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts services/voice-gateway/test/*.test.ts",
     "build:web": "expo export -p web && node scripts/pwa-postbuild.mjs",
+    "desktop": "npm --prefix desktop start",
+    "build:desktop": "npm run build:web && npm --prefix desktop run build:mac",
     "icons": "python3 scripts/make-icons.py"
   },
   "private": true

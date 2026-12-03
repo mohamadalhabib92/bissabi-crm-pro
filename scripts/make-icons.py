@@ -30,6 +30,7 @@ def icon(size, pad_ratio=0.0, rounded=False):
 os.makedirs("assets", exist_ok=True)
 os.makedirs("public/icons", exist_ok=True)
 icon(1024).save("assets/icon.png")
+icon(1024).save("public/icons/icon-1024.png")
 icon(1024, 0.18).save("assets/splash-icon.png")
 icon(1024, 0.2).save("assets/android-icon-foreground.png")
 Image.new("RGBA", (1024, 1024), bg).save("assets/android-icon-background.png")
