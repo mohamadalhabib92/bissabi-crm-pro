@@ -1,0 +1,73 @@
+# .dmg macOS universel (x86_64 Intel + arm64 Apple Silicon).
+# Déclenchement manuel uniquement : pas de push, pas de pull_request.
+# Ne déploie pas GitHub Pages, n'appelle pas EAS, ne touche pas à Supabase.
+#
+# Signature / notarisation : voir desktop/README.md.
+# Sans les secrets listés plus bas, l'artefact est non signé et non notarisé.
+# Ce fichier ne contient aucune valeur de certificat.
+name: Build universal macOS app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-universal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-universal:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - name: Install app dependencies
+        run: npm ci
+      - name: Export the Expo web bundle
+        run: npm run build:web
+      - name: Install the desktop wrapper
+        working-directory: desktop
+        run: npm ci
+      - name: Build unsigned-or-signed universal dmg and app
+        working-directory: desktop
+        env:
+          # Vides si les secrets n'existent pas. Le script ne les remplace pas.
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          CSC_NAME: ${{ secrets.CSC_NAME }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: npm run build:mac
+      - name: Confirm universal Mach-O slices (x86_64 and arm64)
+        run: |
+          set -euo pipefail
+          APP=$(find desktop/release -maxdepth 3 -type d -name '*.app' | head -n 1)
+          test -n "$APP"
+          BIN=$(find "$APP/Contents/MacOS" -maxdepth 1 -type f | head -n 1)
+          test -n "$BIN"
+          echo "App: $APP"
+          echo "Binary: $BIN"
+          lipo -archs "$BIN"
+          lipo -archs "$BIN" | grep -q x86_64
+          lipo -archs "$BIN" | grep -q arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bissabi-crm-pro-macos-universal
+          if-no-files-found: error
+          path: |
+            desktop/release/*.dmg
+            desktop/release/*.zip
+            desktop/release/mac-universal/*.app
