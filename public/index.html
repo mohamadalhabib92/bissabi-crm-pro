@@ -8,7 +8,13 @@
     <meta name="description" content="Bissabi CRM Pro — clients, offres, factures QR suisses, TVA Oui/Non, pipeline HORECA." />
     <meta name="theme-color" content="#1A4D2E" />
     <link rel="manifest" href="/bissabi-crm-pro/manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/bissabi-crm-pro/icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/bissabi-crm-pro/icons/icon-512.png" />
+    <link rel="icon" type="image/png" sizes="1024x1024" href="/bissabi-crm-pro/icons/icon-1024.png" />
     <link rel="apple-touch-icon" href="/bissabi-crm-pro/icons/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/bissabi-crm-pro/icons/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="512x512" href="/bissabi-crm-pro/icons/icon-512.png" />
+    <link rel="apple-touch-icon" sizes="1024x1024" href="/bissabi-crm-pro/icons/icon-1024.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -23,9 +29,11 @@
     <noscript>Activez JavaScript pour utiliser Bissabi CRM Pro.</noscript>
     <div id="root"></div>
     <script>
-      if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+      // HTTPS seulement (GitHub Pages). Pas sur localhost, pas dans l'app de bureau
+      // (protocole bissabi:). Le worker ne touche pas au stockage du CRM.
+      if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('/bissabi-crm-pro/sw.js', { scope: '/bissabi-crm-pro/' }).catch(function (e) { console.warn('SW', e); });
+          navigator.serviceWorker.register('/bissabi-crm-pro/sw.js', { scope: '/bissabi-crm-pro/', updateViaCache: 'none' }).catch(function (e) { console.warn('SW', e); });
         });
       }
     </script>

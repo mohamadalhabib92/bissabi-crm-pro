@@ -1,0 +1,38 @@
+appId: ch.bissabi.crmpro.desktop
+productName: Bissabi CRM Pro
+copyright: Copyright © Bissabi Drinks - BA
+asar: true
+npmRebuild: false
+publish: null
+directories:
+  output: release
+  buildResources: build
+files:
+  - src/**/*
+  - package.json
+extraResources:
+  - from: ../dist
+    to: dist
+    filter:
+      - "**/*"
+      - "!**/*.map"
+      - "!**/.DS_Store"
+mac:
+  category: public.app-category.business
+  icon: build/icon.png
+  target:
+    - target: dmg
+      arch: universal
+    - target: zip
+      arch: universal
+  artifactName: Bissabi-CRM-Pro-${version}-${arch}.${ext}
+  # Sans CSC_LINK, scripts/build-mac.js force identity=null (non signé).
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  notarize: false
+  extendInfo:
+    CFBundleDisplayName: Bissabi CRM Pro
+    NSHumanReadableCopyright: Copyright © Bissabi Drinks - BA
+dmg:
+  title: ${productName}
+  writeUpdateInfo: false

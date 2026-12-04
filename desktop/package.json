@@ -1,0 +1,16 @@
+{
+  "name": "bissabi-crm-pro-desktop",
+  "version": "1.0.1",
+  "private": true,
+  "description": "Enveloppe macOS universelle (Intel x86_64 + Apple Silicon arm64) pour l'export web Bissabi CRM Pro.",
+  "main": "src/main.js",
+  "author": "Bissabi Drinks - BA",
+  "scripts": {
+    "start": "electron .",
+    "build:mac": "node scripts/build-mac.js"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  }
+}
