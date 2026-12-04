@@ -28,6 +28,7 @@ export default function Sales() {
           <>
             <Button small icon="add" title="Nouvelle facture" onPress={() => router.push({ pathname: '/invoice/[id]', params: { id: 'new' } })} />
             <Button small variant="ghost" icon="download-outline" title="CSV TVA" onPress={() => downloadText(`tva-${todayISO()}.csv`, vatCSV(invoices, accounts))} />
+            <Button small variant="secondary" icon="card-outline" title="camt.054" accessibilityLabel="Rapprocher un fichier camt.054" onPress={() => router.push('/camt')} />
           </>
         )}
       </Row>
